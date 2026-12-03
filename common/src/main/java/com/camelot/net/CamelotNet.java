@@ -2,7 +2,6 @@ package com.camelot.net;
 
 import com.camelot.config.CamelotConfig;
 import com.camelot.config.CamelotConfigs;
-import com.camelot.config.ConfigScope;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -70,7 +69,7 @@ public final class CamelotNet {
     }
 
     public static void onClientPayload(ConfigPayload payload) {
-        CamelotConfig config = CamelotConfigs.get(payload.namespace(), ConfigScope.COMMON);
+        CamelotConfig config = CamelotConfigs.synced(payload.namespace());
         if (config != null) {
             config.applyRemote(payload.values());
             SYNCED.add(payload.namespace());
@@ -85,7 +84,7 @@ public final class CamelotNet {
         if (player == null || !player.hasPermissions(2)) {
             return;
         }
-        CamelotConfig config = CamelotConfigs.get(payload.namespace(), ConfigScope.COMMON);
+        CamelotConfig config = CamelotConfigs.synced(payload.namespace());
         if (config == null) {
             return;
         }
