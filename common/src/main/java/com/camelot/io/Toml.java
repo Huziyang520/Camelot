@@ -78,6 +78,9 @@ public final class Toml {
         if (value instanceof Boolean flag) {
             return flag ? "true" : "false";
         }
+        if (value instanceof Double || value instanceof Float) {
+            return String.valueOf(((Number) value).doubleValue());
+        }
         if (value instanceof Number number) {
             return String.valueOf(number.intValue());
         }
@@ -144,7 +147,11 @@ public final class Toml {
         try {
             return Integer.parseInt(value);
         } catch (NumberFormatException e) {
-            return unescape(value);
+            try {
+                return Double.parseDouble(value);
+            } catch (NumberFormatException ignored) {
+                return unescape(value);
+            }
         }
     }
 

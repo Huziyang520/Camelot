@@ -122,6 +122,10 @@ public final class TomlStore implements ConfigStore {
                 if (raw instanceof Boolean flag) return flag ? 1 : 0;
                 if (raw instanceof Number number) return number.intValue() == 0 ? 0 : 1;
                 return fallback;
+            case INT:
+                return (int) clamp(numberOf(raw), option);
+            case DOUBLE:
+                return clamp(numberOf(raw), option);
             case SELECT:
                 return raw instanceof String text && option.choices().contains(text) ? text : fallback;
             case STRING_LIST:
@@ -129,6 +133,29 @@ public final class TomlStore implements ConfigStore {
             default:
                 return fallback;
         }
+    }
+
+    /** Reads a stored number; anything unreadable becomes NaN and falls back to the default. */
+    private static double numberOf(Object raw) {
+        if (raw instanceof Number number) {
+            return number.doubleValue();
+        }
+        if (raw instanceof String text) {
+            try {
+                return Double.parseDouble(text.trim());
+            } catch (NumberFormatException ignored) {
+                return Double.NaN;
+            }
+        }
+        return Double.NaN;
+    }
+
+    private static double clamp(double value, ConfigOption option) {
+        if (Double.isNaN(value)) {
+            Object fallback = option.defaultValue();
+            return fallback instanceof Number number ? number.doubleValue() : option.min();
+        }
+        return Math.max(option.min(), Math.min(option.max(), value));
     }
 
     private static List<String> toStringList(Object raw) {

@@ -65,7 +65,11 @@ public final class NeoConfigs {
 
     private static ModConfig.Type type(ConfigScope scope) {
 
-        return scope == ConfigScope.CLIENT ? constant("CLIENT") : constant("SYNCED", "COMMON", "SERVER", "LOCAL");
+        return switch (scope) {
+            case CLIENT -> constant("CLIENT");
+            case SERVER -> constant("SERVER", "SYNCED", "COMMON", "LOCAL");
+            default -> constant("SYNCED", "COMMON", "SERVER", "LOCAL");
+        };
     }
 
     private static ModConfig.Type constant(String... names) {
@@ -114,6 +118,14 @@ public final class NeoConfigs {
             case SWITCH:
 
                 return builder.define(option.key(), (Integer) option.defaultValue() != 0);
+            case INT:
+
+                return builder.defineInRange(option.key(), (Integer) option.defaultValue(),
+                        (int) option.min(), (int) option.max());
+            case DOUBLE:
+
+                return builder.defineInRange(option.key(), (Double) option.defaultValue(),
+                        option.min(), option.max());
             case SELECT:
                 return builder.defineEnum(option.key(),
                         Enum.valueOf(enumType, (String) option.defaultValue()));
@@ -202,6 +214,10 @@ public final class NeoConfigs {
                 return config.getBool(option.key());
             case SWITCH:
                 return config.getInt(option.key());
+            case INT:
+                return config.getInt(option.key());
+            case DOUBLE:
+                return config.getDouble(option.key());
             case SELECT:
                 return config.getString(option.key());
             case STRING_LIST:

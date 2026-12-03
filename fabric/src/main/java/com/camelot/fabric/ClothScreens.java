@@ -52,7 +52,7 @@ final class ClothScreens {
         builder.setSavingRunnable(() -> pending.forEach((config, edited) -> {
             edited.forEach(config::set);
             config.save();
-            if (config.scope() == com.camelot.config.ConfigScope.COMMON) {
+            if (config.synced()) {
                 CamelotNet.sendUpdate(config);
             }
         }));
@@ -79,6 +79,19 @@ final class ClothScreens {
                 return entries.startBooleanToggle(label, config.getInt(option.key()) != 0)
                         .setDefaultValue((Integer) defaultValue != 0)
                         .setSaveConsumer(value -> edited.put(option.key(), value ? 1 : 0))
+                        .build();
+            case INT:
+                return entries.startIntSlider(label, config.getInt(option.key()),
+                                (int) option.min(), (int) option.max())
+                        .setDefaultValue((Integer) defaultValue)
+                        .setSaveConsumer(value -> edited.put(option.key(), value))
+                        .build();
+            case DOUBLE:
+                return entries.startDoubleField(label, config.getDouble(option.key()))
+                        .setMin(option.min())
+                        .setMax(option.max())
+                        .setDefaultValue((Double) defaultValue)
+                        .setSaveConsumer(value -> edited.put(option.key(), value))
                         .build();
             case SELECT:
 
