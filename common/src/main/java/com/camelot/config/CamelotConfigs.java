@@ -31,6 +31,16 @@ public final class CamelotConfigs {
         return null;
     }
 
+    /** The first synced (common or server) config of a namespace, or {@code null}. */
+    public static CamelotConfig synced(String namespace) {
+        for (CamelotConfig config : REGISTRY.getOrDefault(namespace, List.of())) {
+            if (config.synced()) {
+                return config;
+            }
+        }
+        return null;
+    }
+
     public static Iterable<CamelotConfig> all() {
         List<CamelotConfig> flat = new ArrayList<>();
         REGISTRY.values().forEach(flat::addAll);

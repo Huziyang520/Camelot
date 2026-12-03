@@ -37,7 +37,7 @@ public final class CamelotConfig {
     }
 
     public boolean synced() {
-        return schema.scope() == ConfigScope.COMMON;
+        return schema.scope() != ConfigScope.CLIENT;
     }
 
     public void load() {
@@ -74,6 +74,11 @@ public final class CamelotConfig {
     public int getInt(String key) {
         Object value = value(key);
         return value instanceof Number number ? number.intValue() : 0;
+    }
+
+    public double getDouble(String key) {
+        Object value = value(key);
+        return value instanceof Number number ? number.doubleValue() : 0.0D;
     }
 
     public String getString(String key) {
@@ -143,6 +148,10 @@ public final class CamelotConfig {
                 if (raw instanceof Boolean flag) return flag ? 1 : 0;
                 if (raw instanceof Number number) return number.intValue() == 0 ? 0 : 1;
                 return fallback;
+            case INT:
+                return (int) clamp(numberOf(raw), option);
+            case DOUBLE:
+                return clamp(numberOf(raw), option);
             case SELECT:
                 return raw instanceof String text && option.choices().contains(text) ? text : fallback;
             case STRING_LIST:
@@ -150,6 +159,29 @@ public final class CamelotConfig {
             default:
                 return fallback;
         }
+    }
+
+    /** Reads a stored or networked number; anything unreadable becomes NaN and falls back to the default. */
+    private static double numberOf(Object raw) {
+        if (raw instanceof Number number) {
+            return number.doubleValue();
+        }
+        if (raw instanceof String text) {
+            try {
+                return Double.parseDouble(text.trim());
+            } catch (NumberFormatException ignored) {
+                return Double.NaN;
+            }
+        }
+        return Double.NaN;
+    }
+
+    private static double clamp(double value, ConfigOption option) {
+        if (Double.isNaN(value)) {
+            Object fallback = option.defaultValue();
+            return fallback instanceof Number number ? number.doubleValue() : option.min();
+        }
+        return Math.max(option.min(), Math.min(option.max(), value));
     }
 
     private static List<String> repair(List<?> list) {
@@ -184,6 +216,10 @@ public final class CamelotConfig {
                 return Boolean.parseBoolean(text);
             case SWITCH:
                 return "1".equals(text) || "true".equalsIgnoreCase(text) ? 1 : 0;
+            case INT:
+                return (int) clamp(numberOf(text), option);
+            case DOUBLE:
+                return clamp(numberOf(text), option);
             case STRING_LIST:
                 return text.isEmpty() ? new ArrayList<String>() : new ArrayList<>(List.of(text.split("\n")));
             default:
