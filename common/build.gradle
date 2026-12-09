@@ -15,6 +15,29 @@ dependencies {
     }
 }
 
+// Per-target source overlay: some shared UI files differ between MC minors
+// (e.g. Screen#extractRenderState changed signature in 26.4). When
+// src/main/java-<mc_range_label> exists it is merged on top of src/main/java.
+def camelotRangeLabel = project.findProperty('mc_range_label') ?: ''
+def camelotOverlayDir = file("src/main/java-${camelotRangeLabel}")
+def camelotOverlayEnabled = !camelotRangeLabel.isEmpty() && camelotOverlayDir.exists()
+def camelotCopyOverlay = null
+if (camelotOverlayEnabled) {
+    def safeLabel = camelotRangeLabel.replaceAll('[^A-Za-z0-9]', '_')
+    def mergedDir = layout.buildDirectory.dir("overlay-main/java-${camelotRangeLabel}").get().asFile
+    def copyBase = tasks.register("overlayCopyBase${safeLabel}", Copy) {
+        from('src/main/java')
+        into(mergedDir)
+    }
+    camelotCopyOverlay = tasks.register("overlayCopyTarget${safeLabel}", Copy) {
+        from(camelotOverlayDir)
+        into(mergedDir)
+        dependsOn(copyBase)
+    }
+    sourceSets.main.java.setSrcDirs([mergedDir])
+    tasks.named('compileJava') { dependsOn(camelotCopyOverlay) }
+}
+
 configurations {
     commonJava {
         canBeResolved = false
@@ -27,6 +50,13 @@ configurations {
 }
 
 artifacts {
-    commonJava sourceSets.main.java.sourceDirectories.singleFile
+    if (camelotOverlayEnabled) {
+        commonJava(sourceSets.main.java.sourceDirectories.singleFile) {
+            builtBy(camelotCopyOverlay)
+        }
+    } else {
+        commonJava sourceSets.main.java.sourceDirectories.singleFile
+    }
     commonResources sourceSets.main.resources.sourceDirectories.singleFile
 }
+
