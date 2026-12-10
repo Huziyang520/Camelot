@@ -3,13 +3,58 @@ plugins {
     id 'net.fabricmc.fabric-loom'
 }
 
+// 26.4 drops Cloth Config: the screen is the loader's native one, rendered through Forge Config API Port.
+// Files under src/main/java-<range> / src/main/resources-<range> replace their shared counterparts.
+def rangeLabel = project.findProperty('mc_range_label') ?: ''
+def overlayJava = file("src/main/java-${rangeLabel}")
+def overlayResources = file("src/main/resources-${rangeLabel}")
+def overlayEnabled = !rangeLabel.isEmpty() && (overlayJava.exists() || overlayResources.exists())
+def fcapJar = file('../libs/fcap/forgeconfigapiport-fabric-26.4.jar')
+
+if (overlayEnabled) {
+    def safeLabel = rangeLabel.replaceAll('[^A-Za-z0-9]', '_')
+    def mergedJava = layout.buildDirectory.dir("overlay-main/java-${rangeLabel}").get().asFile
+    def copyBaseJava = tasks.register("overlayFabricCopyBaseJava${safeLabel}", Copy) {
+        from('src/main/java')
+        // The Cloth screen has no counterpart on this range; dropping the file keeps it out of the jar.
+        exclude 'com/camelot/fabric/ClothScreens.java'
+        into mergedJava
+    }
+    def copyTargetJava = tasks.register("overlayFabricCopyTargetJava${safeLabel}", Copy) {
+        from(overlayJava)
+        into mergedJava
+        dependsOn(copyBaseJava)
+    }
+    sourceSets.main.java.setSrcDirs([mergedJava])
+    tasks.named('compileJava') { dependsOn(copyTargetJava) }
+
+    if (overlayResources.exists()) {
+        def mergedResources = layout.buildDirectory.dir("overlay-main/resources-${rangeLabel}").get().asFile
+        def copyBaseResources = tasks.register("overlayFabricCopyBaseResources${safeLabel}", Copy) {
+            from('src/main/resources')
+            into mergedResources
+        }
+        def copyTargetResources = tasks.register("overlayFabricCopyTargetResources${safeLabel}", Copy) {
+            from(overlayResources)
+            into mergedResources
+            dependsOn(copyBaseResources)
+        }
+        sourceSets.main.resources.setSrcDirs([mergedResources])
+        tasks.named('processResources') { dependsOn(copyTargetResources) }
+    }
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
 
-    compileOnly("me.shedaniel.cloth:cloth-config-fabric:${cloth_config_version}") {
-        transitive = false
+    if (overlayEnabled) {
+        compileOnly files(fcapJar)
+    } else {
+        compileOnly("me.shedaniel.cloth:cloth-config-fabric:${cloth_config_version}") {
+            transitive = false
+        }
     }
 }
 
