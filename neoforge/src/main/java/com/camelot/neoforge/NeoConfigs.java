@@ -67,8 +67,8 @@ public final class NeoConfigs {
 
         return switch (scope) {
             case CLIENT -> constant("CLIENT");
-            case SERVER -> constant("SERVER", "SYNCED", "COMMON", "LOCAL");
-            default -> constant("SYNCED", "SERVER", "COMMON", "LOCAL");
+            case SERVER -> constant("SERVER", "SYNCED");
+            default -> constant("COMMON", "LOCAL", "SYNCED");
         };
     }
 

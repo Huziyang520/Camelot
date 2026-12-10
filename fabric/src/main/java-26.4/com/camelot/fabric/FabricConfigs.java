@@ -69,9 +69,16 @@ public final class FabricConfigs {
         }
     }
 
-    /** Forge Config API Port mirrors NeoForge's config types; synced files stay read-only while connected. */
+    /**
+     * Forge Config API Port mirrors NeoForge's config types: common files use the local type, which loads at
+     * startup and stays editable from the main menu; only server-scope files use the synced type.
+     */
     private static ModConfig.Type type(ConfigScope scope) {
-        return scope == ConfigScope.CLIENT ? ModConfig.Type.CLIENT : ModConfig.Type.SYNCED;
+        return switch (scope) {
+            case CLIENT -> ModConfig.Type.CLIENT;
+            case SERVER -> ModConfig.Type.SYNCED;
+            default -> ModConfig.Type.LOCAL;
+        };
     }
 
     private static boolean isClient() {
